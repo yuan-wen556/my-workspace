@@ -1,48 +1,33 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <title>我的个人工作台</title>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <style>
-        body { font-family: sans-serif; padding: 20px; max-width: 600px; margin: auto; }
-        input { width: 100%; padding: 10px; margin-bottom: 20px; box-sizing: border-box; }
-        .item { border: 1px solid #ddd; padding: 10px; margin-bottom: 10px; border-radius: 5px; }
-    </style>
-</head>
-<body>
-    <h1>工作台搜索</h1>
-    <input type="text" id="searchInput" placeholder="搜索项目标题...">
-    <div id="list"></div>
+<script>
+    const supabaseClient = supabase.createClient('https://gyoihcuibxteaqykdgac.supabase.co', 'sb_publishable_m1btiSkHRZm0QhbagN0cRg_qPHNy6eQ');
 
-    <script>
-        // 使用 supabaseClient 作为变量名，避免与库的全局名称冲突
-        const supabaseClient = supabase.createClient('https://gyoihcuibxteaqykdgac.supabase.co', 'sb_publishable_m1btiSkHRZm0QhbagN0cRg_qPHNy6eQ');
+    async function fetchData(keyword = '') {
+        const listDiv = document.getElementById('list');
+        listDiv.innerHTML = '正在加载数据...'; 
 
-        async function fetchData(keyword = '') {
-            const listDiv = document.getElementById('list');
-            listDiv.innerHTML = '搜索中...';
-
-            // 修改这里，使用 supabaseClient 调用
+        try {
             const { data, error } = await supabaseClient
                 .from('workspace_items')
-                .select('title, content')
+                .select('*')
                 .ilike('title', `%${keyword}%`);
             
             if (error) {
-                listDiv.innerHTML = `<p style="color:red">查询出错: ${error.message}</p>`;
+                listDiv.innerHTML = `<p style="color:red">数据库报错: ${JSON.stringify(error)}</p>`;
                 return;
             }
 
-            if (!data || data.length === 0) {
-                listDiv.innerHTML = '<p>没有找到相关记录</p>';
+            // 这里强制显示到底查到了几条数据
+            listDiv.innerHTML = `<p>查询到 ${data ? data.length : 0} 条数据</p>`;
+            if (data && data.length > 0) {
+                listDiv.innerHTML += data.map(i => `<div class="item"><strong>${i.title}</strong><br>${i.content || '无内容'}</div>`).join('');
             } else {
-                listDiv.innerHTML = data.map(i => `<div class="item"><strong>${i.title}</strong><br>${i.content || '无内容'}</div>`).join('');
+                listDiv.innerHTML += '<p>没有匹配的记录</p>';
             }
+        } catch (e) {
+            listDiv.innerHTML = `<p style="color:red">系统异常: ${e.message}</p>`;
         }
+    }
 
-        document.getElementById('searchInput').addEventListener('input', (e) => fetchData(e.target.value));
-        fetchData(); 
-    </script>
-</body>
-</html>
+    document.getElementById('searchInput').addEventListener('input', (e) => fetchData(e.target.value));
+    fetchData(); // 页面加载时执行
+</script>
