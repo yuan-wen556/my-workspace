@@ -2,96 +2,116 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <title>个人工作台 - 专业版</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人工作台</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <style>
         body { font-family: -apple-system, sans-serif; background: #f4f7f6; margin: 0; padding: 20px; }
-        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
-        .tab-btn { padding: 10px 20px; background: #ddd; border-radius: 20px; cursor: pointer; }
+        .view { display: none; }
+        .view.active { display: block; }
+        /* Dashboard 布局 */
+        .dashboard { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; max-width: 600px; margin: auto; }
+        .card { background: white; padding: 20px; border-radius: 15px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); cursor: pointer; }
+        /* 模块视图 */
+        .app-container { max-width: 600px; margin: auto; background: white; padding: 20px; border-radius: 15px; }
+        .tabs { display: flex; gap: 10px; margin: 15px 0; }
+        .tab-btn { padding: 8px 16px; background: #eee; border-radius: 20px; cursor: pointer; }
         .tab-btn.active { background: #3b82f6; color: white; }
-        .item-card { background: white; padding: 15px; margin: 10px 0; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
-        .input-area { background: #fff; padding: 20px; border-radius: 12px; margin-bottom: 20px; }
+        .item { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid #eee; }
     </style>
 </head>
 <body>
 
-<div id="todo-app">
-    <h1>✅ 代办事项</h1>
-    <div class="input-area">
-        <input type="text" id="todo-input" placeholder="输入新任务..." style="width:100%; padding:10px; border:1px solid #ccc; border-radius:8px;">
-        <button onclick="TodoModule.add()" style="width:100%; padding:10px; margin-top:10px; background:#22c55e; color:white; border:none; border-radius:8px;">添加任务</button>
+    <!-- 1. 主仪表盘 -->
+    <div id="home" class="view active">
+        <h1>个人工作台</h1>
+        <div class="dashboard">
+            <div class="card" onclick="App.switch('todo')">✅<br>代办</div>
+            <div class="card" onclick="App.switch('note')">📝<br>记事</div>
+            <div class="card" onclick="App.switch('expense')">💰<br>记账</div>
+            <div class="card" onclick="alert('云监测模块规划中')">☁️<br>云端</div>
+        </div>
     </div>
 
-    <div class="tabs">
-        <div class="tab-btn active" id="tab-active" onclick="TodoModule.switch('active')">待办中</div>
-        <div class="tab-btn" id="tab-history" onclick="TodoModule.switch('history')">历史库</div>
+    <!-- 2. 功能模块容器 -->
+    <div id="app-view" class="view">
+        <div onclick="App.goHome()" style="cursor:pointer; color:#666;">← 返回主页</div>
+        <h2 id="app-title"></h2>
+        
+        <!-- 模块操作区 -->
+        <div id="module-control"></div>
+        <div id="module-list"></div>
     </div>
 
-    <input type="text" id="todo-search" placeholder="搜索历史..." oninput="TodoModule.render()" style="display:none; width:100%; padding:10px; margin-bottom:10px;">
-    
-    <div id="todo-list"></div>
-</div>
-
-<script>
-    const client = supabase.createClient('https://gyoihcuibxteaqykdgac.supabase.co', 'sb_publishable_m1btiSkHRZm0QhbagN0cRg_qPHNy6eQ');
-
-    const TodoModule = {
-        data: [],
-        currentView: 'active', // 'active' 或 'history'
-
-        async switch(view) {
-            this.currentView = view;
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.getElementById(view === 'active' ? 'tab-active' : 'tab-history').classList.add('active');
-            document.getElementById('todo-search').style.display = view === 'history' ? 'block' : 'none';
-            await this.fetch();
-        },
-
-        async fetch() {
-            const status = this.currentView === 'active' ? 'active' : 'completed';
-            const { data } = await client.from('workspace_items')
-                .select('*')
-                .eq('item_type', 'todo')
-                .eq('status', status)
-                .order('id', {ascending: false});
-            this.data = data || [];
-            this.render();
-        },
-
-        render() {
-            const search = document.getElementById('todo-search').value.toLowerCase();
-            const list = document.getElementById('todo-list');
-            const filtered = this.data.filter(i => i.title.toLowerCase().includes(search));
+    <script>
+        const client = supabase.createClient('https://gyoihcuibxteaqykdgac.supabase.co', 'sb_publishable_m1btiSkHRZm0QhbagN0cRg_qPHNy6eQ');
+        
+        const App = {
+            currentModule: '',
             
-            list.innerHTML = filtered.map(i => `
-                <div class="item-card">
-                    <span>${i.title}</span>
-                    <div>
-                        ${this.currentView === 'active' ? `<button onclick="TodoModule.complete(${i.id})">完成</button>` : ''}
-                        <button onclick="TodoModule.del(${i.id})" style="color:red">删除</button>
-                    </div>
-                </div>`).join('');
-        },
+            async switch(moduleName) {
+                this.currentModule = moduleName;
+                document.getElementById('home').classList.remove('active');
+                document.getElementById('app-view').classList.add('active');
+                document.getElementById('app-title').innerText = moduleName.toUpperCase();
+                
+                // 根据模块加载不同的 UI (TODO 模块已完成，其他模块后续开发)
+                if(moduleName === 'todo') {
+                    document.getElementById('module-control').innerHTML = `
+                        <input type="text" id="input" placeholder="添加新任务..." style="width:100%; padding:10px; margin:10px 0;">
+                        <button onclick="TodoModule.add()" style="width:100%; padding:10px;">添加</button>
+                        <div class="tabs">
+                            <div class="tab-btn active" id="tab-a" onclick="TodoModule.changeView('active')">待办</div>
+                            <div class="tab-btn" id="tab-h" onclick="TodoModule.changeView('history')">历史</div>
+                        </div>`;
+                    TodoModule.init();
+                } else {
+                    document.getElementById('module-control').innerHTML = '<p>模块建设中...</p>';
+                    document.getElementById('module-list').innerHTML = '';
+                }
+            },
+            goHome() {
+                document.getElementById('home').classList.add('active');
+                document.getElementById('app-view').classList.remove('active');
+            }
+        };
 
-        async add() {
-            const title = document.getElementById('todo-input').value;
-            if(!title) return;
-            await client.from('workspace_items').insert([{ title, item_type: 'todo', status: 'active' }]);
-            document.getElementById('todo-input').value = '';
-            this.fetch();
-        },
-
-        async complete(id) {
-            await client.from('workspace_items').update({ status: 'completed' }).eq('id', id);
-            this.fetch();
-        },
-
-        async del(id) {
-            await client.from('workspace_items').delete().eq('id', id);
-            this.fetch();
-        }
-    };
-    TodoModule.fetch();
-</script>
+        const TodoModule = {
+            view: 'active',
+            async changeView(v) {
+                this.view = v;
+                document.getElementById('tab-a').className = v === 'active' ? 'tab-btn active' : 'tab-btn';
+                document.getElementById('tab-h').className = v === 'history' ? 'tab-btn active' : 'tab-btn';
+                this.init();
+            },
+            async init() {
+                const status = this.view === 'active' ? 'active' : 'completed';
+                const { data } = await client.from('workspace_items').select('*').eq('item_type', 'todo').eq('status', status).order('id', {ascending: false});
+                document.getElementById('module-list').innerHTML = data?.map(i => `
+                    <div class="item">
+                        <span>${i.title}</span>
+                        <div>
+                            ${status === 'active' ? `<button onclick="TodoModule.complete(${i.id})">完成</button>` : ''}
+                            <button onclick="TodoModule.del(${i.id})" style="color:red">删除</button>
+                        </div>
+                    </div>`).join('') || '暂无数据';
+            },
+            async add() {
+                const title = document.getElementById('input').value;
+                if(!title) return;
+                await client.from('workspace_items').insert([{ title, item_type: 'todo', status: 'active' }]);
+                document.getElementById('input').value = '';
+                this.init();
+            },
+            async complete(id) {
+                await client.from('workspace_items').update({ status: 'completed' }).eq('id', id);
+                this.init();
+            },
+            async del(id) {
+                await client.from('workspace_items').delete().eq('id', id);
+                this.init();
+            }
+        };
+    </script>
 </body>
 </html>
