@@ -2,34 +2,37 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>我的个人工作台</title>
-    <!-- 引入 Supabase 客户端 -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
-        body { font-family: sans-serif; text-align: center; padding: 50px; }
-        .status { color: green; font-weight: bold; }
+        body { font-family: sans-serif; padding: 20px; max-width: 600px; margin: auto; }
+        input { width: 100%; padding: 10px; margin-bottom: 20px; box-sizing: border-box; }
+        .item { border: 1px solid #ddd; padding: 10px; margin-bottom: 10px; border-radius: 5px; }
     </style>
 </head>
 <body>
-    <h1>欢迎来到我的工作台</h1>
-    <div id="status" class="status">正在连接数据库...</div>
+    <h1>工作台搜索</h1>
+    <input type="text" id="searchInput" placeholder="搜索项目标题...">
+    <div id="list"></div>
 
     <script>
-        const SUPABASE_URL = 'https://gyoihcuibxteaqykdgac.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_m1btiSkHRZm0QhbagN0cRg_qPHNy6eQ';
-        
-        const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const supabase = supabase.createClient('https://gyoihcuibxteaqykdgac.supabase.co', 'sb_publishable_m1btiSkHRZm0QhbagN0cRg_qPHNy6eQ');
 
-        async function checkConnection() {
-            const { data, error } = await supabase.from('_keep_alive').select('*').limit(1);
-            if (error) {
-                document.getElementById('status').innerText = '数据库连接状态: 待初始化';
-            } else {
-                document.getElementById('status').innerText = '数据库连接成功！';
+        async function fetchData(keyword = '') {
+            const { data, error } = await supabase
+                .from('workspace_items')
+                .select('*')
+                .ilike('title', `%${keyword}%`);
+            
+            const listDiv = document.getElementById('list');
+            listDiv.innerHTML = error ? `<p>查询出错: ${error.message}</p>` : '';
+            if (data) {
+                listDiv.innerHTML = data.map(i => `<div class="item"><strong>${i.title}</strong><br>${i.content || ''}</div>`).join('');
             }
         }
-        checkConnection();
+
+        document.getElementById('searchInput').addEventListener('input', (e) => fetchData(e.target.value));
+        fetchData(); // 初始加载
     </script>
 </body>
 </html>
