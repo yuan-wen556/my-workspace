@@ -2,105 +2,93 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>个人工作台</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <title>工作台</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
-<body class="bg-slate-50 min-h-screen flex justify-center">
+<body class="bg-gray-50 flex justify-center h-screen">
 
-    <!-- 手机适配容器 -->
-    <div class="w-full max-w-md bg-white min-h-screen shadow-2xl">
-        
-        <!-- 1. 主控制台 -->
-        <div id="home" class="p-6">
-            <h1 class="text-2xl font-bold text-slate-800 mb-8">你好，主人</h1>
-            <div class="grid grid-cols-2 gap-4">
-                <div class="p-6 bg-blue-50 rounded-3xl border border-blue-100 cursor-pointer transition active:scale-95" onclick="App.open('todo')">
-                    <div class="text-3xl mb-2">✅</div>
-                    <div class="font-semibold text-slate-700">代办事项</div>
-                </div>
-                <div class="p-6 bg-amber-50 rounded-3xl border border-amber-100 cursor-pointer transition active:scale-95" onclick="App.open('note')">
-                    <div class="text-3xl mb-2">📝</div>
-                    <div class="font-semibold text-slate-700">记事本</div>
-                </div>
-                <div class="p-6 bg-emerald-50 rounded-3xl border border-emerald-100 cursor-pointer transition active:scale-95" onclick="App.open('expense')">
-                    <div class="text-3xl mb-2">💰</div>
-                    <div class="font-semibold text-slate-700">报销记账</div>
-                </div>
-                <div class="p-6 bg-purple-50 rounded-3xl border border-purple-100 cursor-pointer transition active:scale-95">
-                    <div class="text-3xl mb-2">☁️</div>
-                    <div class="font-semibold text-slate-700">云端监测</div>
-                </div>
-            </div>
-        </div>
-
-        <!-- 2. 独立模块容器 -->
-        <div id="app-view" class="hidden p-6">
-            <div class="flex items-center mb-6 cursor-pointer text-slate-500" onclick="App.goHome()">
-                <span class="mr-2">←</span> 返回主控台
-            </div>
-            <h2 id="app-title" class="text-xl font-bold text-slate-800 mb-4"></h2>
-            
-            <div id="module-control" class="space-y-4"></div>
-            <div id="module-list" class="mt-6 space-y-3"></div>
-        </div>
+<div class="w-full max-w-[430px] bg-white h-full flex flex-col shadow-2xl">
+    <!-- 头部：标题与返回 -->
+    <div class="p-6 border-b border-gray-100 flex items-center justify-between">
+        <button onclick="App.goHome()" class="text-gray-400">← 返回</button>
+        <h1 class="text-xl font-bold text-gray-800" id="app-title">代办事项</h1>
+        <div class="w-8"></div>
     </div>
 
-    <script>
-        const client = supabase.createClient('https://gyoihcuibxteaqykdgac.supabase.co', 'sb_publishable_m1btiSkHRZm0QhbagN0cRg_qPHNy6eQ');
-        
-        const App = {
-            currentModule: '',
-            open(moduleName) {
-                this.currentModule = moduleName;
-                document.getElementById('home').classList.add('hidden');
-                document.getElementById('app-view').classList.remove('hidden');
-                document.getElementById('app-title').innerText = moduleName === 'todo' ? '✅ 代办事项' : '模块开发中...';
-                
-                if(moduleName === 'todo') TodoModule.init();
-            },
-            goHome() {
-                document.getElementById('home').classList.remove('hidden');
-                document.getElementById('app-view').classList.add('hidden');
-            }
-        };
+    <!-- 输入区 (固定在顶部，方便操作) -->
+    <div class="p-4 bg-gray-50/50">
+        <input type="text" id="todo-input" class="w-full p-4 rounded-2xl border-none shadow-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="输入新的任务...">
+        <button onclick="Todo.add()" class="w-full mt-3 p-3 bg-blue-600 text-white rounded-xl font-bold shadow-lg shadow-blue-200">保存记录</button>
+    </div>
 
-        const TodoModule = {
-            async init() {
-                document.getElementById('module-control').innerHTML = `
-                    <input type="text" id="todo-input" class="w-full p-4 bg-slate-100 rounded-xl border-none outline-none" placeholder="输入新任务...">
-                    <button class="w-full py-4 bg-blue-600 text-white rounded-xl font-bold" onclick="TodoModule.add()">保存任务</button>
-                    <div class="flex gap-2">
-                        <button class="px-4 py-2 bg-slate-200 rounded-lg text-sm" onclick="TodoModule.load('active')">待办</button>
-                        <button class="px-4 py-2 bg-slate-200 rounded-lg text-sm" onclick="TodoModule.load('completed')">历史</button>
-                    </div>`;
-                this.load('active');
-            },
-            async load(status) {
-                const { data } = await client.from('workspace_items').select('*').eq('item_type', 'todo').eq('status', status).order('id', {ascending: false});
-                document.getElementById('module-list').innerHTML = data?.map(i => `
-                    <div class="flex justify-between items-center p-4 bg-white border border-slate-100 rounded-xl shadow-sm">
-                        <span class="text-slate-700 font-medium">${i.title}</span>
-                        ${status === 'active' ? `<button class="text-xs bg-green-100 text-green-700 px-3 py-1 rounded-full" onclick="TodoModule.done(${i.id})">完成</button>` : `<button class="text-xs text-red-500" onclick="TodoModule.del(${i.id})">删除</button>`}
-                    </div>`).join('') || '<div class="text-center text-slate-400 py-10">暂无数据</div>';
-            },
-            async add() {
-                const title = document.getElementById('todo-input').value;
-                if(!title) return;
-                await client.from('workspace_items').insert([{ title, item_type: 'todo', status: 'active' }]);
-                document.getElementById('todo-input').value = '';
-                this.load('active');
-            },
-            async done(id) {
-                await client.from('workspace_items').update({ status: 'completed' }).eq('id', id);
-                this.load('active');
-            },
-            async del(id) {
-                await client.from('workspace_items').delete().eq('id', id);
-                this.load('completed');
+    <!-- Tab 切换 -->
+    <div class="flex px-6 pt-4 gap-4">
+        <button id="tab-a" class="flex-1 py-2 rounded-lg font-medium text-sm bg-blue-600 text-white" onclick="Todo.switch('active')">待办中</button>
+        <button id="tab-h" class="flex-1 py-2 rounded-lg font-medium text-sm bg-gray-100 text-gray-500" onclick="Todo.switch('history')">历史库</button>
+    </div>
+
+    <!-- 列表区 (填充剩余空间) -->
+    <div id="todo-list" class="flex-1 overflow-y-auto px-6 py-4 space-y-3">
+        <!-- 内容由 JS 填充 -->
+    </div>
+</div>
+
+<script>
+    const client = supabase.createClient('https://gyoihcuibxteaqykdgac.supabase.co', 'sb_publishable_m1btiSkHRZm0QhbagN0cRg_qPHNy6eQ');
+
+    const App = {
+        goHome() { window.location.href = '/'; } // 简单返回主页
+    };
+
+    const Todo = {
+        view: 'active',
+        async switch(v) {
+            this.view = v;
+            document.getElementById('tab-a').className = v === 'active' ? 'flex-1 py-2 rounded-lg font-medium text-sm bg-blue-600 text-white' : 'flex-1 py-2 rounded-lg font-medium text-sm bg-gray-100 text-gray-500';
+            document.getElementById('tab-h').className = v === 'history' ? 'flex-1 py-2 rounded-lg font-medium text-sm bg-blue-600 text-white' : 'flex-1 py-2 rounded-lg font-medium text-sm bg-gray-100 text-gray-500';
+            this.init();
+        },
+        async init() {
+            const status = this.view === 'active' ? 'active' : 'completed';
+            const { data } = await client.from('workspace_items').select('*').eq('item_type', 'todo').eq('status', status).order('created_at', {ascending: false});
+            
+            const list = document.getElementById('todo-list');
+            if (!data || data.length === 0) {
+                list.innerHTML = `<div class="text-center py-20 text-gray-400 text-sm">暂无任务</div>`;
+                return;
             }
-        };
-    </script>
+
+            list.innerHTML = data.map(i => {
+                // 核心：时间格式化逻辑
+                const date = new Date(i.created_at);
+                const timeStr = `${(date.getMonth()+1).toString().padStart(2,'0')}-${date.getDate().toString().padStart(2,'0')} ${date.getHours().toString().padStart(2,'0')}:${date.getMinutes().toString().padStart(2,'0')}`;
+                
+                return `
+                    <div class="p-4 bg-white border border-gray-100 rounded-2xl shadow-sm flex justify-between items-center">
+                        <div class="flex flex-col">
+                            <span class="font-medium text-gray-800">${i.title}</span>
+                            <span class="text-[10px] text-gray-400 mt-1">${timeStr}</span>
+                        </div>
+                        <div class="flex gap-2">
+                            ${status === 'active' ? `<button onclick="Todo.done(${i.id})" class="text-xs bg-blue-50 text-blue-600 px-3 py-1 rounded-full">完成</button>` : ''}
+                            <button onclick="Todo.del(${i.id})" class="text-xs text-red-400 px-2">删除</button>
+                        </div>
+                    </div>`;
+            }).join('');
+        },
+        async add() {
+            const title = document.getElementById('todo-input').value;
+            if(!title) return;
+            await client.from('workspace_items').insert([{ title, item_type: 'todo', status: 'active', created_at: new Date().toISOString() }]);
+            document.getElementById('todo-input').value = '';
+            this.init();
+        },
+        async done(id) { await client.from('workspace_items').update({ status: 'completed' }).eq('id', id); this.init(); },
+        async del(id) { await client.from('workspace_items').delete().eq('id', id); this.init(); }
+    };
+    Todo.init();
+</script>
 </body>
 </html>
