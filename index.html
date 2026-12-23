@@ -2,54 +2,57 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <title>我的个人工作台</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的工作台</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <style>
-        body { font-family: sans-serif; padding: 20px; max-width: 600px; margin: auto; }
-        .card { border: 1px solid #ddd; padding: 15px; margin: 10px 0; border-radius: 8px; }
-        input, select, textarea { width: 100%; padding: 8px; margin: 5px 0; box-sizing: border-box; }
-        button { width: 100%; padding: 10px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        body { font-family: -apple-system, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; }
+        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        @media (min-width: 600px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+        .card { background: white; padding: 20px; border-radius: 15px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); cursor: pointer; transition: transform 0.2s; }
+        .card:hover { transform: scale(1.05); }
+        .view { display: none; background: white; padding: 20px; border-radius: 15px; min-height: 80vh; }
+        .active { display: block; }
+        .back-btn { margin-bottom: 20px; background: #6c757d; color: white; border: none; padding: 10px; border-radius: 5px; }
     </style>
 </head>
 <body>
-    <h1>个人工作台</h1>
-    <input type="text" id="searchInput" placeholder="搜索 (标题/内容)...">
-    <div id="list"></div>
 
-    <hr>
-    <h3>添加新记录</h3>
-    <input type="text" id="newTitle" placeholder="标题">
-    <textarea id="newContent" placeholder="内容/详情"></textarea>
-    <select id="newType">
-        <option value="todo">代办事项</option>
-        <option value="note">随手记</option>
-        <option value="expense">报销记账</option>
-    </select>
-    <button onclick="addItem()">保存</button>
+    <!-- 主页 Dashboard -->
+    <div id="home" class="active">
+        <h1>欢迎回来，主人</h1>
+        <div class="grid">
+            <div class="card" onclick="showApp('todo')">✅<br>代办</div>
+            <div class="card" onclick="showApp('note')">📝<br>记事</div>
+            <div class="card" onclick="showApp('expense')">💰<br>记账</div>
+            <div class="card" onclick="showApp('cloud')">☁️<br>云端</div>
+        </div>
+    </div>
+
+    <!-- 功能容器 -->
+    <div id="app-view" class="view">
+        <button class="back-btn" onclick="showHome()">← 返回主页</button>
+        <h2 id="app-title">功能界面</h2>
+        <div id="app-content"></div>
+    </div>
 
     <script>
         const client = supabase.createClient('https://gyoihcuibxteaqykdgac.supabase.co', 'sb_publishable_m1btiSkHRZm0QhbagN0cRg_qPHNy6eQ');
 
-        // 加载列表 + 搜索
-        async function load(keyword = '') {
-            const { data, error } = await client.from('workspace_items').select('*').ilike('title', `%${keyword}%`);
-            const div = document.getElementById('list');
-            if (error) { div.innerHTML = '读取失败，请检查数据库策略'; return; }
-            div.innerHTML = data.map(i => `<div class="card"><strong>${i.title}</strong> [${i.item_type}]<br>${i.content||''}</div>`).join('');
+        function showHome() {
+            document.getElementById('home').classList.add('active');
+            document.getElementById('app-view').classList.remove('active');
         }
 
-        // 添加记录
-        async function addItem() {
-            const title = document.getElementById('newTitle').value;
-            const content = document.getElementById('newContent').value;
-            const type = document.getElementById('newType').value;
-            await client.from('workspace_items').insert([{ title, content, item_type: type }]);
-            alert('保存成功！');
-            load();
+        async function showApp(type) {
+            document.getElementById('home').classList.remove('active');
+            document.getElementById('app-view').classList.add('active');
+            document.getElementById('app-title').innerText = type.toUpperCase() + ' 模块';
+            
+            // 加载逻辑
+            const { data } = await client.from('workspace_items').select('*').eq('item_type', type);
+            document.getElementById('app-content').innerHTML = data?.map(i => `<div>${i.title}</div>`).join('') || '暂无内容';
         }
-
-        document.getElementById('searchInput').addEventListener('input', (e) => load(e.target.value));
-        load();
     </script>
 </body>
 </html>
