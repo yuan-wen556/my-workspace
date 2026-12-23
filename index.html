@@ -2,60 +2,54 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>我的个人工作台</title>
-    <!-- 引入 Supabase 的 UMD 兼容版本 -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 20px; max-width: 600px; margin: auto; line-height: 1.6; }
-        input { width: 100%; padding: 12px; margin-bottom: 20px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; }
-        .item { border: 1px solid #eee; padding: 15px; margin-bottom: 10px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
-        h1 { text-align: center; color: #333; }
+        body { font-family: sans-serif; padding: 20px; max-width: 600px; margin: auto; }
+        .card { border: 1px solid #ddd; padding: 15px; margin: 10px 0; border-radius: 8px; }
+        input, select, textarea { width: 100%; padding: 8px; margin: 5px 0; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; }
     </style>
 </head>
 <body>
-    <h1>工作台搜索</h1>
-    <input type="text" id="searchInput" placeholder="搜索项目标题...">
-    <div id="list">正在连接数据库...</div>
+    <h1>个人工作台</h1>
+    <input type="text" id="searchInput" placeholder="搜索 (标题/内容)...">
+    <div id="list"></div>
+
+    <hr>
+    <h3>添加新记录</h3>
+    <input type="text" id="newTitle" placeholder="标题">
+    <textarea id="newContent" placeholder="内容/详情"></textarea>
+    <select id="newType">
+        <option value="todo">代办事项</option>
+        <option value="note">随手记</option>
+        <option value="expense">报销记账</option>
+    </select>
+    <button onclick="addItem()">保存</button>
 
     <script>
-        // 初始化 Supabase 客户端
-        const supabaseClient = supabase.createClient(
-            'https://gyoihcuibxteaqykdgac.supabase.co', 
-            'sb_publishable_m1btiSkHRZm0QhbagN0cRg_qPHNy6eQ'
-        );
+        const client = supabase.createClient('https://gyoihcuibxteaqykdgac.supabase.co', 'sb_publishable_m1btiSkHRZm0QhbagN0cRg_qPHNy6eQ');
 
-        async function fetchData(keyword = '') {
-            const listDiv = document.getElementById('list');
-            
-            try {
-                const { data, error } = await supabaseClient
-                    .from('workspace_items')
-                    .select('*')
-                    .ilike('title', `%${keyword}%`);
-                
-                if (error) {
-                    listDiv.innerHTML = `<p style="color:red">数据库查询出错: ${error.message}</p>`;
-                    return;
-                }
-
-                if (!data || data.length === 0) {
-                    listDiv.innerHTML = '<p>没有找到相关记录</p>';
-                } else {
-                    listDiv.innerHTML = data.map(i => `
-                        <div class="item">
-                            <strong>${i.title}</strong><br>
-                            <small style="color: #666;">${i.content || '无内容'}</small>
-                        </div>
-                    `).join('');
-                }
-            } catch (e) {
-                listDiv.innerHTML = `<p style="color:red">系统异常: ${e.message}</p>`;
-            }
+        // 加载列表 + 搜索
+        async function load(keyword = '') {
+            const { data, error } = await client.from('workspace_items').select('*').ilike('title', `%${keyword}%`);
+            const div = document.getElementById('list');
+            if (error) { div.innerHTML = '读取失败，请检查数据库策略'; return; }
+            div.innerHTML = data.map(i => `<div class="card"><strong>${i.title}</strong> [${i.item_type}]<br>${i.content||''}</div>`).join('');
         }
 
-        document.getElementById('searchInput').addEventListener('input', (e) => fetchData(e.target.value));
-        fetchData(); // 初始加载
+        // 添加记录
+        async function addItem() {
+            const title = document.getElementById('newTitle').value;
+            const content = document.getElementById('newContent').value;
+            const type = document.getElementById('newType').value;
+            await client.from('workspace_items').insert([{ title, content, item_type: type }]);
+            alert('保存成功！');
+            load();
+        }
+
+        document.getElementById('searchInput').addEventListener('input', (e) => load(e.target.value));
+        load();
     </script>
 </body>
 </html>
