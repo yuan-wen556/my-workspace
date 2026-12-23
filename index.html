@@ -4,43 +4,47 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>个人工作台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-    <style>
-        body { font-family: -apple-system, sans-serif; background: #f4f7f6; margin: 0; padding: 20px; }
-        .view { display: none; }
-        .view.active { display: block; }
-        /* Dashboard 布局 */
-        .dashboard { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; max-width: 600px; margin: auto; }
-        .card { background: white; padding: 20px; border-radius: 15px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); cursor: pointer; }
-        /* 模块视图 */
-        .app-container { max-width: 600px; margin: auto; background: white; padding: 20px; border-radius: 15px; }
-        .tabs { display: flex; gap: 10px; margin: 15px 0; }
-        .tab-btn { padding: 8px 16px; background: #eee; border-radius: 20px; cursor: pointer; }
-        .tab-btn.active { background: #3b82f6; color: white; }
-        .item { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid #eee; }
-    </style>
 </head>
-<body>
+<body class="bg-slate-50 min-h-screen flex justify-center">
 
-    <!-- 1. 主仪表盘 -->
-    <div id="home" class="view active">
-        <h1>个人工作台</h1>
-        <div class="dashboard">
-            <div class="card" onclick="App.switch('todo')">✅<br>代办</div>
-            <div class="card" onclick="App.switch('note')">📝<br>记事</div>
-            <div class="card" onclick="App.switch('expense')">💰<br>记账</div>
-            <div class="card" onclick="alert('云监测模块规划中')">☁️<br>云端</div>
-        </div>
-    </div>
-
-    <!-- 2. 功能模块容器 -->
-    <div id="app-view" class="view">
-        <div onclick="App.goHome()" style="cursor:pointer; color:#666;">← 返回主页</div>
-        <h2 id="app-title"></h2>
+    <!-- 手机适配容器 -->
+    <div class="w-full max-w-md bg-white min-h-screen shadow-2xl">
         
-        <!-- 模块操作区 -->
-        <div id="module-control"></div>
-        <div id="module-list"></div>
+        <!-- 1. 主控制台 -->
+        <div id="home" class="p-6">
+            <h1 class="text-2xl font-bold text-slate-800 mb-8">你好，主人</h1>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="p-6 bg-blue-50 rounded-3xl border border-blue-100 cursor-pointer transition active:scale-95" onclick="App.open('todo')">
+                    <div class="text-3xl mb-2">✅</div>
+                    <div class="font-semibold text-slate-700">代办事项</div>
+                </div>
+                <div class="p-6 bg-amber-50 rounded-3xl border border-amber-100 cursor-pointer transition active:scale-95" onclick="App.open('note')">
+                    <div class="text-3xl mb-2">📝</div>
+                    <div class="font-semibold text-slate-700">记事本</div>
+                </div>
+                <div class="p-6 bg-emerald-50 rounded-3xl border border-emerald-100 cursor-pointer transition active:scale-95" onclick="App.open('expense')">
+                    <div class="text-3xl mb-2">💰</div>
+                    <div class="font-semibold text-slate-700">报销记账</div>
+                </div>
+                <div class="p-6 bg-purple-50 rounded-3xl border border-purple-100 cursor-pointer transition active:scale-95">
+                    <div class="text-3xl mb-2">☁️</div>
+                    <div class="font-semibold text-slate-700">云端监测</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. 独立模块容器 -->
+        <div id="app-view" class="hidden p-6">
+            <div class="flex items-center mb-6 cursor-pointer text-slate-500" onclick="App.goHome()">
+                <span class="mr-2">←</span> 返回主控台
+            </div>
+            <h2 id="app-title" class="text-xl font-bold text-slate-800 mb-4"></h2>
+            
+            <div id="module-control" class="space-y-4"></div>
+            <div id="module-list" class="mt-6 space-y-3"></div>
+        </div>
     </div>
 
     <script>
@@ -48,68 +52,53 @@
         
         const App = {
             currentModule: '',
-            
-            async switch(moduleName) {
+            open(moduleName) {
                 this.currentModule = moduleName;
-                document.getElementById('home').classList.remove('active');
-                document.getElementById('app-view').classList.add('active');
-                document.getElementById('app-title').innerText = moduleName.toUpperCase();
+                document.getElementById('home').classList.add('hidden');
+                document.getElementById('app-view').classList.remove('hidden');
+                document.getElementById('app-title').innerText = moduleName === 'todo' ? '✅ 代办事项' : '模块开发中...';
                 
-                // 根据模块加载不同的 UI (TODO 模块已完成，其他模块后续开发)
-                if(moduleName === 'todo') {
-                    document.getElementById('module-control').innerHTML = `
-                        <input type="text" id="input" placeholder="添加新任务..." style="width:100%; padding:10px; margin:10px 0;">
-                        <button onclick="TodoModule.add()" style="width:100%; padding:10px;">添加</button>
-                        <div class="tabs">
-                            <div class="tab-btn active" id="tab-a" onclick="TodoModule.changeView('active')">待办</div>
-                            <div class="tab-btn" id="tab-h" onclick="TodoModule.changeView('history')">历史</div>
-                        </div>`;
-                    TodoModule.init();
-                } else {
-                    document.getElementById('module-control').innerHTML = '<p>模块建设中...</p>';
-                    document.getElementById('module-list').innerHTML = '';
-                }
+                if(moduleName === 'todo') TodoModule.init();
             },
             goHome() {
-                document.getElementById('home').classList.add('active');
-                document.getElementById('app-view').classList.remove('active');
+                document.getElementById('home').classList.remove('hidden');
+                document.getElementById('app-view').classList.add('hidden');
             }
         };
 
         const TodoModule = {
-            view: 'active',
-            async changeView(v) {
-                this.view = v;
-                document.getElementById('tab-a').className = v === 'active' ? 'tab-btn active' : 'tab-btn';
-                document.getElementById('tab-h').className = v === 'history' ? 'tab-btn active' : 'tab-btn';
-                this.init();
-            },
             async init() {
-                const status = this.view === 'active' ? 'active' : 'completed';
+                document.getElementById('module-control').innerHTML = `
+                    <input type="text" id="todo-input" class="w-full p-4 bg-slate-100 rounded-xl border-none outline-none" placeholder="输入新任务...">
+                    <button class="w-full py-4 bg-blue-600 text-white rounded-xl font-bold" onclick="TodoModule.add()">保存任务</button>
+                    <div class="flex gap-2">
+                        <button class="px-4 py-2 bg-slate-200 rounded-lg text-sm" onclick="TodoModule.load('active')">待办</button>
+                        <button class="px-4 py-2 bg-slate-200 rounded-lg text-sm" onclick="TodoModule.load('completed')">历史</button>
+                    </div>`;
+                this.load('active');
+            },
+            async load(status) {
                 const { data } = await client.from('workspace_items').select('*').eq('item_type', 'todo').eq('status', status).order('id', {ascending: false});
                 document.getElementById('module-list').innerHTML = data?.map(i => `
-                    <div class="item">
-                        <span>${i.title}</span>
-                        <div>
-                            ${status === 'active' ? `<button onclick="TodoModule.complete(${i.id})">完成</button>` : ''}
-                            <button onclick="TodoModule.del(${i.id})" style="color:red">删除</button>
-                        </div>
-                    </div>`).join('') || '暂无数据';
+                    <div class="flex justify-between items-center p-4 bg-white border border-slate-100 rounded-xl shadow-sm">
+                        <span class="text-slate-700 font-medium">${i.title}</span>
+                        ${status === 'active' ? `<button class="text-xs bg-green-100 text-green-700 px-3 py-1 rounded-full" onclick="TodoModule.done(${i.id})">完成</button>` : `<button class="text-xs text-red-500" onclick="TodoModule.del(${i.id})">删除</button>`}
+                    </div>`).join('') || '<div class="text-center text-slate-400 py-10">暂无数据</div>';
             },
             async add() {
-                const title = document.getElementById('input').value;
+                const title = document.getElementById('todo-input').value;
                 if(!title) return;
                 await client.from('workspace_items').insert([{ title, item_type: 'todo', status: 'active' }]);
-                document.getElementById('input').value = '';
-                this.init();
+                document.getElementById('todo-input').value = '';
+                this.load('active');
             },
-            async complete(id) {
+            async done(id) {
                 await client.from('workspace_items').update({ status: 'completed' }).eq('id', id);
-                this.init();
+                this.load('active');
             },
             async del(id) {
                 await client.from('workspace_items').delete().eq('id', id);
-                this.init();
+                this.load('completed');
             }
         };
     </script>
