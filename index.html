@@ -1,33 +1,61 @@
-<script>
-    const supabaseClient = supabase.createClient('https://gyoihcuibxteaqykdgac.supabase.co', 'sb_publishable_m1btiSkHRZm0QhbagN0cRg_qPHNy6eQ');
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的个人工作台</title>
+    <!-- 引入 Supabase 的 UMD 兼容版本 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 20px; max-width: 600px; margin: auto; line-height: 1.6; }
+        input { width: 100%; padding: 12px; margin-bottom: 20px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; }
+        .item { border: 1px solid #eee; padding: 15px; margin-bottom: 10px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        h1 { text-align: center; color: #333; }
+    </style>
+</head>
+<body>
+    <h1>工作台搜索</h1>
+    <input type="text" id="searchInput" placeholder="搜索项目标题...">
+    <div id="list">正在连接数据库...</div>
 
-    async function fetchData(keyword = '') {
-        const listDiv = document.getElementById('list');
-        listDiv.innerHTML = '正在加载数据...'; 
+    <script>
+        // 初始化 Supabase 客户端
+        const supabaseClient = supabase.createClient(
+            'https://gyoihcuibxteaqykdgac.supabase.co', 
+            'sb_publishable_m1btiSkHRZm0QhbagN0cRg_qPHNy6eQ'
+        );
 
-        try {
-            const { data, error } = await supabaseClient
-                .from('workspace_items')
-                .select('*')
-                .ilike('title', `%${keyword}%`);
+        async function fetchData(keyword = '') {
+            const listDiv = document.getElementById('list');
             
-            if (error) {
-                listDiv.innerHTML = `<p style="color:red">数据库报错: ${JSON.stringify(error)}</p>`;
-                return;
-            }
+            try {
+                const { data, error } = await supabaseClient
+                    .from('workspace_items')
+                    .select('*')
+                    .ilike('title', `%${keyword}%`);
+                
+                if (error) {
+                    listDiv.innerHTML = `<p style="color:red">数据库查询出错: ${error.message}</p>`;
+                    return;
+                }
 
-            // 这里强制显示到底查到了几条数据
-            listDiv.innerHTML = `<p>查询到 ${data ? data.length : 0} 条数据</p>`;
-            if (data && data.length > 0) {
-                listDiv.innerHTML += data.map(i => `<div class="item"><strong>${i.title}</strong><br>${i.content || '无内容'}</div>`).join('');
-            } else {
-                listDiv.innerHTML += '<p>没有匹配的记录</p>';
+                if (!data || data.length === 0) {
+                    listDiv.innerHTML = '<p>没有找到相关记录</p>';
+                } else {
+                    listDiv.innerHTML = data.map(i => `
+                        <div class="item">
+                            <strong>${i.title}</strong><br>
+                            <small style="color: #666;">${i.content || '无内容'}</small>
+                        </div>
+                    `).join('');
+                }
+            } catch (e) {
+                listDiv.innerHTML = `<p style="color:red">系统异常: ${e.message}</p>`;
             }
-        } catch (e) {
-            listDiv.innerHTML = `<p style="color:red">系统异常: ${e.message}</p>`;
         }
-    }
 
-    document.getElementById('searchInput').addEventListener('input', (e) => fetchData(e.target.value));
-    fetchData(); // 页面加载时执行
-</script>
+        document.getElementById('searchInput').addEventListener('input', (e) => fetchData(e.target.value));
+        fetchData(); // 初始加载
+    </script>
+</body>
+</html>
