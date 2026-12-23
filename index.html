@@ -16,23 +16,33 @@
     <div id="list"></div>
 
     <script>
-        const supabase = supabase.createClient('https://gyoihcuibxteaqykdgac.supabase.co', 'sb_publishable_m1btiSkHRZm0QhbagN0cRg_qPHNy6eQ');
+        // 使用 supabaseClient 作为变量名，避免与库的全局名称冲突
+        const supabaseClient = supabase.createClient('https://gyoihcuibxteaqykdgac.supabase.co', 'sb_publishable_m1btiSkHRZm0QhbagN0cRg_qPHNy6eQ');
 
         async function fetchData(keyword = '') {
-            const { data, error } = await supabase
+            const listDiv = document.getElementById('list');
+            listDiv.innerHTML = '搜索中...';
+
+            // 修改这里，使用 supabaseClient 调用
+            const { data, error } = await supabaseClient
                 .from('workspace_items')
-                .select('*')
+                .select('title, content')
                 .ilike('title', `%${keyword}%`);
             
-            const listDiv = document.getElementById('list');
-            listDiv.innerHTML = error ? `<p>查询出错: ${error.message}</p>` : '';
-            if (data) {
-                listDiv.innerHTML = data.map(i => `<div class="item"><strong>${i.title}</strong><br>${i.content || ''}</div>`).join('');
+            if (error) {
+                listDiv.innerHTML = `<p style="color:red">查询出错: ${error.message}</p>`;
+                return;
+            }
+
+            if (!data || data.length === 0) {
+                listDiv.innerHTML = '<p>没有找到相关记录</p>';
+            } else {
+                listDiv.innerHTML = data.map(i => `<div class="item"><strong>${i.title}</strong><br>${i.content || '无内容'}</div>`).join('');
             }
         }
 
         document.getElementById('searchInput').addEventListener('input', (e) => fetchData(e.target.value));
-        fetchData(); // 初始加载
+        fetchData(); 
     </script>
 </body>
 </html>
