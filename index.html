@@ -6,52 +6,75 @@
     <title>我的工作台</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <style>
-        body { font-family: -apple-system, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; }
+        body { font-family: -apple-system, sans-serif; background: #f4f7f6; margin: 0; padding: 20px; }
         .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
-        @media (min-width: 600px) { .grid { grid-template-columns: repeat(4, 1fr); } }
-        .card { background: white; padding: 20px; border-radius: 15px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); cursor: pointer; transition: transform 0.2s; }
-        .card:hover { transform: scale(1.05); }
+        .card { background: white; padding: 20px; border-radius: 15px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.05); cursor: pointer; transition: 0.2s; }
+        .card:hover { transform: translateY(-5px); }
         .view { display: none; background: white; padding: 20px; border-radius: 15px; min-height: 80vh; }
         .active { display: block; }
-        .back-btn { margin-bottom: 20px; background: #6c757d; color: white; border: none; padding: 10px; border-radius: 5px; }
+        .back-btn { margin-bottom: 20px; background: #333; color: white; padding: 8px 15px; border-radius: 5px; cursor: pointer; }
+        .item { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid #eee; }
+        input { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
+        button.add-btn { background: #28a745; color: white; border: none; padding: 10px; width: 100%; border-radius: 5px; }
     </style>
 </head>
 <body>
 
-    <!-- 主页 Dashboard -->
     <div id="home" class="active">
-        <h1>欢迎回来，主人</h1>
+        <h1>欢迎回来</h1>
         <div class="grid">
-            <div class="card" onclick="showApp('todo')">✅<br>代办</div>
-            <div class="card" onclick="showApp('note')">📝<br>记事</div>
-            <div class="card" onclick="showApp('expense')">💰<br>记账</div>
-            <div class="card" onclick="showApp('cloud')">☁️<br>云端</div>
+            <div class="card" onclick="openApp('todo')">✅<br>代办</div>
+            <div class="card" onclick="openApp('note')">📝<br>记事</div>
+            <div class="card" onclick="openApp('expense')">💰<br>记账</div>
+            <div class="card">☁️<br>云端</div>
         </div>
     </div>
 
-    <!-- 功能容器 -->
     <div id="app-view" class="view">
-        <button class="back-btn" onclick="showHome()">← 返回主页</button>
-        <h2 id="app-title">功能界面</h2>
-        <div id="app-content"></div>
+        <div class="back-btn" onclick="goHome()">← 返回主页</div>
+        <h2 id="app-title"></h2>
+        <input type="text" id="inputTitle" placeholder="输入标题...">
+        <button class="add-btn" onclick="saveData()">+ 添加记录</button>
+        <div id="app-list"></div>
     </div>
 
     <script>
         const client = supabase.createClient('https://gyoihcuibxteaqykdgac.supabase.co', 'sb_publishable_m1btiSkHRZm0QhbagN0cRg_qPHNy6eQ');
+        let currentType = '';
 
-        function showHome() {
+        function openApp(type) {
+            currentType = type;
+            document.getElementById('home').classList.remove('active');
+            document.getElementById('app-view').classList.add('active');
+            document.getElementById('app-title').innerText = type.toUpperCase() + ' 模块';
+            loadData();
+        }
+
+        function goHome() {
             document.getElementById('home').classList.add('active');
             document.getElementById('app-view').classList.remove('active');
         }
 
-        async function showApp(type) {
-            document.getElementById('home').classList.remove('active');
-            document.getElementById('app-view').classList.add('active');
-            document.getElementById('app-title').innerText = type.toUpperCase() + ' 模块';
-            
-            // 加载逻辑
-            const { data } = await client.from('workspace_items').select('*').eq('item_type', type);
-            document.getElementById('app-content').innerHTML = data?.map(i => `<div>${i.title}</div>`).join('') || '暂无内容';
+        async function loadData() {
+            const { data } = await client.from('workspace_items').select('*').eq('item_type', currentType).order('id', {ascending: false});
+            document.getElementById('app-list').innerHTML = data?.map(i => `
+                <div class="item">
+                    <span>${i.title}</span>
+                    <button onclick="del(${i.id})" style="color:red;border:none;background:none;">删除</button>
+                </div>`).join('') || '暂无数据';
+        }
+
+        async function saveData() {
+            const title = document.getElementById('inputTitle').value;
+            if(!title) return;
+            await client.from('workspace_items').insert([{ title, item_type: currentType }]);
+            document.getElementById('inputTitle').value = '';
+            loadData();
+        }
+
+        async function del(id) {
+            await client.from('workspace_items').delete().eq('id', id);
+            loadData();
         }
     </script>
 </body>
