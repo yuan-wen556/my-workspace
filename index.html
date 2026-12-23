@@ -3,77 +3,92 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>我的个人工作台</title>
-    <!-- 引入 Supabase 稳定版库 -->
+    <title>个人工作台</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <style>
-        :root { --primary: #4a90e2; --bg: #f4f7f6; }
-        body { font-family: -apple-system, sans-serif; background: var(--bg); margin: 0; padding: 20px; }
-        .dashboard { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; max-width: 600px; margin: auto; }
-        .card { background: white; padding: 30px 10px; border-radius: 15px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.05); cursor: pointer; transition: 0.2s; }
-        .card:hover { transform: translateY(-5px); background: #eef6ff; }
-        .app-view { display: none; max-width: 600px; margin: auto; background: white; padding: 20px; border-radius: 15px; }
-        .app-view.active { display: block; }
-        .btn-back { margin-bottom: 20px; padding: 10px; cursor: pointer; color: #666; }
-        .item { padding: 10px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; }
+        :root { --bg: #f8fafc; --card: #ffffff; --primary: #3b82f6; --text: #1e293b; }
+        body { font-family: -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
+        .view { display: none; max-width: 600px; margin: auto; }
+        .view.active { display: block; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 600px; margin: auto; }
+        .card { background: var(--card); padding: 25px; border-radius: 20px; text-align: center; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); cursor: pointer; transition: 0.3s; }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+        .input-group { background: white; padding: 20px; border-radius: 15px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        input, textarea, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #e2e8f0; border-radius: 8px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .item-list { background: white; border-radius: 15px; padding: 10px; }
+        .item { padding: 15px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; }
+        .del-btn { color: #ef4444; cursor: pointer; font-size: 14px; }
     </style>
 </head>
 <body>
 
-    <!-- 主仪表盘 -->
-    <div id="home" class="dashboard">
-        <div class="card" onclick="openModule('todo')">✅<br>代办事项</div>
-        <div class="card" onclick="openModule('note')">📝<br>随手记事</div>
-        <div class="card" onclick="openModule('expense')">💰<br>报销记账</div>
-        <div class="card" onclick="alert('云监测功能开发中...')">☁️<br>云端监测</div>
+    <!-- 主控台 -->
+    <div id="home" class="view active">
+        <h1>你好，主人</h1>
+        <div class="grid">
+            <div class="card" onclick="App.open('todo')">✅<br>代办</div>
+            <div class="card" onclick="App.open('note')">📝<br>记事</div>
+            <div class="card" onclick="App.open('expense')">💰<br>报销</div>
+            <div class="card" onclick="alert('云空间数据读取中...')">☁️<br>云端</div>
+        </div>
     </div>
 
-    <!-- 功能容器 -->
-    <div id="app-view" class="app-view">
-        <div class="btn-back" onclick="goHome()">← 返回主控台</div>
-        <h2 id="module-title"></h2>
-        <input type="text" id="inputTitle" placeholder="输入记录内容...">
-        <button onclick="saveRecord()" style="width:100%; padding:10px; background:var(--primary); color:white; border:none; border-radius:5px;">保存记录</button>
-        <div id="list" style="margin-top:20px;"></div>
+    <!-- 模块视图 -->
+    <div id="app-view" class="view">
+        <div class="header">
+            <h2 id="app-title"></h2>
+            <div onclick="App.goHome()" style="cursor:pointer">✕ 关闭</div>
+        </div>
+        <div class="input-group">
+            <input type="text" id="title" placeholder="标题...">
+            <textarea id="content" placeholder="详细内容..."></textarea>
+            <input type="number" id="amount" placeholder="金额 (仅报销用)..." style="display:none">
+            <button onclick="App.save()">保存记录</button>
+        </div>
+        <div class="item-list" id="list"></div>
     </div>
 
     <script>
-        const supabaseClient = supabase.createClient('https://gyoihcuibxteaqykdgac.supabase.co', 'sb_publishable_m1btiSkHRZm0QhbagN0cRg_qPHNy6eQ');
-        let currentType = '';
-
-        async function openModule(type) {
-            currentType = type;
-            document.getElementById('home').style.display = 'none';
-            document.getElementById('app-view').classList.add('active');
-            document.getElementById('module-title').innerText = type === 'todo' ? '✅ 代办事项' : type === 'note' ? '📝 记事本' : '💰 报销记账';
-            refreshList();
-        }
-
-        function goHome() {
-            document.getElementById('home').style.display = 'grid';
-            document.getElementById('app-view').classList.remove('active');
-        }
-
-        async function refreshList() {
-            const listDiv = document.getElementById('list');
-            listDiv.innerHTML = '读取中...';
-            const { data, error } = await supabaseClient.from('workspace_items').select('*').eq('item_type', currentType).order('id', {ascending: false});
-            if (error) { listDiv.innerHTML = '错误: ' + error.message; return; }
-            listDiv.innerHTML = data.map(i => `<div class="item">${i.title} <button onclick="del(${i.id})">删</button></div>`).join('');
-        }
-
-        async function saveRecord() {
-            const title = document.getElementById('inputTitle').value;
-            if(!title) return;
-            await supabaseClient.from('workspace_items').insert([{ title, item_type: currentType }]);
-            document.getElementById('inputTitle').value = '';
-            refreshList();
-        }
-
-        async function del(id) {
-            await supabaseClient.from('workspace_items').delete().eq('id', id);
-            refreshList();
-        }
+        const client = supabase.createClient('https://gyoihcuibxteaqykdgac.supabase.co', 'sb_publishable_m1btiSkHRZm0QhbagN0cRg_qPHNy6eQ');
+        const App = {
+            currentType: '',
+            open(type) {
+                this.currentType = type;
+                document.getElementById('home').classList.remove('active');
+                document.getElementById('app-view').classList.add('active');
+                document.getElementById('app-title').innerText = type.toUpperCase() + ' 模块';
+                document.getElementById('amount').style.display = type === 'expense' ? 'block' : 'none';
+                this.refresh();
+            },
+            goHome() {
+                document.getElementById('home').classList.add('active');
+                document.getElementById('app-view').classList.remove('active');
+            },
+            async refresh() {
+                const { data } = await client.from('workspace_items').select('*').eq('item_type', this.currentType).order('id', {ascending: false});
+                document.getElementById('list').innerHTML = data?.map(i => `
+                    <div class="item">
+                        <div><strong>${i.title}</strong><br><small>${i.content||''}</small></div>
+                        <div class="del-btn" onclick="App.del(${i.id})">删除</div>
+                    </div>`).join('') || '没有记录';
+            },
+            async save() {
+                const title = document.getElementById('title').value;
+                const content = document.getElementById('content').value;
+                const amount = document.getElementById('amount').value;
+                if(!title) return;
+                await client.from('workspace_items').insert([{ title, content, amount, item_type: this.currentType }]);
+                document.getElementById('title').value = '';
+                document.getElementById('content').value = '';
+                this.refresh();
+            },
+            async del(id) {
+                await client.from('workspace_items').delete().eq('id', id);
+                this.refresh();
+            }
+        };
     </script>
 </body>
 </html>
