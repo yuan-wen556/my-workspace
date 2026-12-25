@@ -211,6 +211,10 @@ const App = {
         this.updateTimeSystem();
         setInterval(() => this.updateTimeSystem(), 60000);
 
+        // 初始化页面历史栈（支持手机返回键逐级后退）
+        try { history.replaceState({ view: 'home', depth: 0 }, ''); } catch (e) {}
+        window.addEventListener('popstate', (e) => this.onHistoryPop(e));
+
         // 绑定主页卡片导航
         document.querySelectorAll('.module-card').forEach(card => {
             card.addEventListener('click', () => {
@@ -224,6 +228,39 @@ const App = {
 
         // 探测云端数据表是否可用
         await this.checkCloud();
+    },
+
+    pushHistory(state) {
+        const stateDepth = (history.state && typeof history.state.depth === 'number') ? history.state.depth : 0;
+        try { history.pushState({ ...state, depth: stateDepth + 1 }, ''); } catch (e) {}
+    },
+
+    onHistoryPop(event) {
+        const state = event.state || { view: 'home', depth: 0 };
+        if (!state.view || state.view === 'home') {
+            this.showHome();
+            return;
+        }
+        if (state.view === 'module') {
+            this.renderModuleView(state.module);
+            return;
+        }
+        if (state.view === 'contact') {
+            this.renderModuleView('contacts');
+            const contact = this.contactsData.find(c => c.id === state.contactId);
+            if (contact) {
+                this.openContactDetail(contact, true);
+            } else {
+                this.openContactById(state.contactId);
+            }
+            return;
+        }
+        if (state.view === 'noteEditor') {
+            this.renderModuleView('note');
+            if (state.noteId) this.openNoteById(state.noteId);
+            return;
+        }
+        this.showHome();
     },
 
     async checkCloud() {
@@ -271,6 +308,11 @@ const App = {
     },
 
     navigate(moduleName) {
+        this.pushHistory({ view: 'module', module: moduleName });
+        this.renderModuleView(moduleName);
+    },
+
+    renderModuleView(moduleName) {
         const homeEl = document.getElementById('home');
         const viewEl = document.getElementById('app-view');
         if (homeEl) homeEl.classList.add('hidden');
@@ -307,6 +349,14 @@ const App = {
     },
 
     goHome() {
+        const depth = (history.state && typeof history.state.depth === 'number') ? history.state.depth : 0;
+        if (depth > 0) {
+            try { history.go(-depth); return; } catch (e) {}
+        }
+        this.showHome();
+    },
+
+    showHome() {
         const homeEl = document.getElementById('home');
         const viewEl = document.getElementById('app-view');
         if (homeEl) homeEl.classList.remove('hidden');
@@ -628,9 +678,10 @@ const App = {
     },
 
     // 全屏记事本编辑页
-    openNoteEditor(note) {
+    openNoteEditor(note, skipHistory = false) {
         const container = this.noteContainer || document.getElementById('module-content');
         if (!container) return;
+        if (!skipHistory) this.pushHistory({ view: 'noteEditor', noteId: note ? note.id : null });
         this.currentNoteId = note ? note.id : null;
         this.noteDirty = false;
 
@@ -726,7 +777,11 @@ const App = {
         document.getElementById('note-back-btn').addEventListener('click', async () => {
             clearTimeout(this.noteSaveTimer);
             await saveNow(true);
-            this.renderNoteModule(container);
+            if (history.state && history.state.view === 'noteEditor') {
+                history.back();
+            } else {
+                this.renderNoteModule(container);
+            }
         });
 
         const delBtn = document.getElementById('note-delete-btn');
@@ -736,13 +791,31 @@ const App = {
                 if (confirm('确定删除这篇记事吗？')) {
                     clearTimeout(this.noteSaveTimer);
                     await DB.remove('notes', this.currentNoteId);
-                    this.renderNoteModule(container);
+                    if (history.state && history.state.view === 'noteEditor') {
+                        history.back();
+                    } else {
+                        this.renderNoteModule(container);
+                    }
                 }
             });
         }
 
         // 自动聚焦
         if (!note) setTimeout(() => titleEl.focus(), 50);
+    },
+
+    async openNoteById(noteId) {
+        try {
+            const notes = await DB.list('notes');
+            const note = (notes || []).find(n => n.id === noteId);
+            if (note) {
+                this.openNoteEditor(note, true);
+            } else {
+                this.renderNoteModule(this.noteContainer || document.getElementById('module-content'));
+            }
+        } catch (e) {
+            this.renderNoteModule(this.noteContainer || document.getElementById('module-content'));
+        }
     },
 
     // ==========================================
@@ -1158,9 +1231,10 @@ const App = {
     },
 
     // 客户详情 + 通话记录
-    openContactDetail(contact) {
+    openContactDetail(contact, skipHistory = false) {
         const container = this.contactsContainer || document.getElementById('module-content');
         if (!container) return;
+        if (!skipHistory) this.pushHistory({ view: 'contact', contactId: contact.id });
         this.currentContact = contact;
 
         const logs = this.callLogsData
@@ -1231,7 +1305,13 @@ const App = {
         const timeBadge = document.getElementById('call-time-badge');
         if (timeBadge) timeBadge.textContent = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
 
-        document.getElementById('contact-back-btn').addEventListener('click', () => this.renderContactsModule(container));
+        document.getElementById('contact-back-btn').addEventListener('click', () => {
+            if (history.state && history.state.view === 'contact') {
+                history.back();
+            } else {
+                this.renderContactsModule(container);
+            }
+        });
 
         document.getElementById('add-call-btn').addEventListener('click', () => this.addCallLog());
 
@@ -1241,7 +1321,11 @@ const App = {
                 const related = this.callLogsData.filter(l => l.contact_id === contact.id);
                 for (const l of related) await DB.remove('call_logs', l.id);
                 await DB.remove('contacts', contact.id);
-                this.renderContactsModule(container);
+                if (history.state && history.state.view === 'contact') {
+                    history.back();
+                } else {
+                    this.renderContactsModule(container);
+                }
             } catch (err) {
                 alert('删除失败: ' + err.message);
             }
@@ -1254,10 +1338,29 @@ const App = {
                 try {
                     await DB.remove('call_logs', id);
                     this.callLogsData = await DB.list('call_logs');
-                    this.openContactDetail(contact);
+                    this.openContactDetail(contact, true);
                 } catch (err) { console.error(err); }
             });
         });
+    },
+
+    async openContactById(contactId) {
+        try {
+            const [contacts, logs] = await Promise.all([
+                DB.list('contacts'),
+                DB.list('call_logs')
+            ]);
+            this.contactsData = contacts || [];
+            this.callLogsData = logs || [];
+            const contact = this.contactsData.find(c => c.id === contactId);
+            if (contact) {
+                this.openContactDetail(contact, true);
+            } else {
+                this.renderContactsModule(this.contactsContainer || document.getElementById('module-content'));
+            }
+        } catch (e) {
+            this.renderContactsModule(this.contactsContainer || document.getElementById('module-content'));
+        }
     },
 
     async addCallLog() {
@@ -1269,7 +1372,7 @@ const App = {
             await DB.insert('call_logs', { contact_id: this.currentContact.id, content });
             this.callLogsData = await DB.list('call_logs');
             // 同时刷新客户列表缓存里的通话计数
-            this.openContactDetail(this.currentContact);
+            this.openContactDetail(this.currentContact, true);
         } catch (err) {
             alert('记录失败: ' + err.message);
         }
