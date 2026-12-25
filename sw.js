@@ -1,5 +1,5 @@
 // 个人工作台 Service Worker：让桌面 App 可离线打开壳，数据仍走云端
-const CACHE_NAME = 'workspace-shell-v2';
+const CACHE_NAME = 'workspace-shell-v3';
 const SHELL_FILES = [
   './',
   './index.html',

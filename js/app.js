@@ -235,8 +235,14 @@ const App = {
         try { history.pushState({ ...state, depth: stateDepth + 1 }, ''); } catch (e) {}
     },
 
-    onHistoryPop(event) {
+    async onHistoryPop(event) {
         const state = event.state || { view: 'home', depth: 0 };
+        // 从记事编辑页按系统返回/手势返回时，先落盘未保存内容
+        if (this.flushNoteSave && state.view !== 'noteEditor') {
+            const flush = this.flushNoteSave;
+            this.flushNoteSave = null;
+            try { await flush(); } catch (e) {}
+        }
         if (!state.view || state.view === 'home') {
             this.showHome();
             return;
@@ -770,6 +776,12 @@ const App = {
             this.noteSaveTimer = setTimeout(() => saveNow(true), 700);
         };
 
+        // 供系统返回键/手势返回时调用，先保存再离开编辑页
+        this.flushNoteSave = async () => {
+            clearTimeout(this.noteSaveTimer);
+            await saveNow(true);
+        };
+
         titleEl.addEventListener('input', scheduleSave);
         contentEl.addEventListener('input', () => { updateChar(); scheduleSave(); });
 
@@ -790,6 +802,8 @@ const App = {
                 if (!this.currentNoteId) return;
                 if (confirm('确定删除这篇记事吗？')) {
                     clearTimeout(this.noteSaveTimer);
+                    this.noteDirty = false;
+                    this.flushNoteSave = null;
                     await DB.remove('notes', this.currentNoteId);
                     if (history.state && history.state.view === 'noteEditor') {
                         history.back();
