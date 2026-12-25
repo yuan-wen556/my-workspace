@@ -1,13 +1,14 @@
 // 个人工作台 Service Worker：应用外壳缓存优先，启动秒开；数据仍走云端
-const CACHE_NAME = 'workspace-shell-v4';
+const CACHE_NAME = 'workspace-shell-v5';
 const SHELL_FILES = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css?v=4',
-  './css/tailwind.css?v=4',
-  './js/app.js?v=4',
-  './js/vendor/supabase.min.js?v=4',
+  './css/style.css?v=5',
+  './css/tailwind.css?v=5',
+  './js/app.js?v=5',
+  './js/vendor/supabase.min.js?v=5',
+  './fonts/press-start-2p.ttf',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];

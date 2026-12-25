@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>个人工作台</title>
-    <link rel="stylesheet" href="css/style.css?v=4">
-    <link rel="stylesheet" href="css/tailwind.css?v=4">
+    <link rel="stylesheet" href="css/tailwind.css?v=5">
+    <link rel="stylesheet" href="css/style.css?v=5">
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#2f6f62">
+    <meta name="theme-color" content="#8cc269">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -15,175 +15,233 @@
     <meta name="apple-mobile-web-app-title" content="工作台">
 </head>
 <body>
-    <!-- 图形锁屏 (九宫格动物头像版) -->
-    <div id="lock-screen" class="hidden fixed inset-0 z-[9999] bg-[#f4f2ed] flex flex-col items-center justify-center p-6 backdrop-blur-xl">
-        <div class="text-center mb-10">
-            <div class="w-16 h-16 bg-[#2f6f62] rounded-2xl mx-auto mb-4 flex items-center justify-center shadow-lg shadow-[#2f6f62]/20">
-                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+    <!-- 像素小镇锁屏 (九宫格动物图标版) -->
+    <div id="lock-screen" class="hidden lock-screen">
+        <!-- 像素天空装饰 -->
+        <div class="lock-sky-decor" aria-hidden="true">
+            <svg class="px-sun px-float" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                <g fill="#eda92f">
+                    <rect x="7" y="0" width="2" height="2"/><rect x="7" y="14" width="2" height="2"/>
+                    <rect x="0" y="7" width="2" height="2"/><rect x="14" y="7" width="2" height="2"/>
+                    <rect x="2" y="2" width="2" height="2"/><rect x="12" y="2" width="2" height="2"/>
+                    <rect x="2" y="12" width="2" height="2"/><rect x="12" y="12" width="2" height="2"/>
+                </g>
+                <g fill="#f6bf45">
+                    <rect x="4" y="3" width="8" height="10"/><rect x="3" y="5" width="10" height="6"/>
+                </g>
+                <g fill="#ffd766">
+                    <rect x="4" y="4" width="8" height="8"/><rect x="5" y="3" width="6" height="10"/><rect x="3" y="5" width="10" height="6"/>
+                </g>
+                <g fill="#fff0b3"><rect x="5" y="4" width="2" height="2"/><rect x="9" y="4" width="2" height="2"/></g>
+            </svg>
+            <svg class="px-cloud cloud-a px-drift" viewBox="0 0 24 10" shape-rendering="crispEdges">
+                <g fill="#ffffff">
+                    <rect x="5" y="1" width="7" height="2"/>
+                    <rect x="4" y="2" width="12" height="4"/>
+                    <rect x="2" y="4" width="20" height="4"/>
+                    <rect x="0" y="6" width="24" height="2"/>
+                </g>
+                <g fill="#cfe9ef"><rect x="2" y="8" width="20" height="1"/><rect x="4" y="6" width="3" height="1"/></g>
+            </svg>
+            <svg class="px-cloud cloud-b px-drift" viewBox="0 0 24 10" shape-rendering="crispEdges">
+                <g fill="#ffffff">
+                    <rect x="6" y="2" width="6" height="2"/>
+                    <rect x="4" y="3" width="12" height="4"/>
+                    <rect x="2" y="5" width="20" height="3"/>
+                </g>
+                <g fill="#cfe9ef"><rect x="4" y="8" width="14" height="1"/></g>
+            </svg>
+        </div>
+
+        <div class="lock-card">
+            <div class="lock-house" aria-hidden="true">🏡</div>
+            <div class="pixel-en lock-en">WELCOME BACK</div>
+            <h2 id="lock-title" class="lock-title">身份验证</h2>
+            <p id="lock-hint" class="lock-hint">请依次选择 2 个动物图标解锁</p>
+
+            <div id="pattern-grid" class="pattern-grid">
+                <button type="button" class="dot-btn" data-id="dog">
+                    <span class="dot-emoji">🐶</span><span class="dot-label">DOG</span>
+                </button>
+                <button type="button" class="dot-btn" data-id="cat">
+                    <span class="dot-emoji">🐱</span><span class="dot-label">CAT</span>
+                </button>
+                <button type="button" class="dot-btn" data-id="rabbit">
+                    <span class="dot-emoji">🐰</span><span class="dot-label">BUNNY</span>
+                </button>
+                <button type="button" class="dot-btn" data-id="fox">
+                    <span class="dot-emoji">🦊</span><span class="dot-label">FOX</span>
+                </button>
+                <button type="button" class="dot-btn" data-id="lion">
+                    <span class="dot-emoji">🦁</span><span class="dot-label">LION</span>
+                </button>
+                <button type="button" class="dot-btn" data-id="panda">
+                    <span class="dot-emoji">🐼</span><span class="dot-label">PANDA</span>
+                </button>
+                <button type="button" class="dot-btn" data-id="koala">
+                    <span class="dot-emoji">🐨</span><span class="dot-label">KOALA</span>
+                </button>
+                <button type="button" class="dot-btn" data-id="tiger">
+                    <span class="dot-emoji">🐯</span><span class="dot-label">TIGER</span>
+                </button>
+                <button type="button" class="dot-btn" data-id="chicken">
+                    <span class="dot-emoji">🐥</span><span class="dot-label">CHICK</span>
+                </button>
             </div>
-            <h2 id="lock-title" class="text-xl font-bold text-[#222b2b] tracking-tight">身份验证</h2>
-            <p id="lock-hint" class="text-sm text-[#58625f] mt-2 font-medium">请依次选择 2 个动物图标解锁</p>
-        </div>
-        
-        <div id="pattern-grid" class="grid grid-cols-3 gap-5 max-w-[320px]">
-            <!-- 动物 1-9 -->
-            <button class="dot-btn w-20 h-20 bg-white rounded-2xl border border-[#e6e2d9] shadow-sm flex flex-col items-center justify-center transition-all hover:scale-105 active:scale-95" data-id="dog">
-                <span class="text-3xl mb-1">🐶</span>
-                <span class="text-[10px] text-[#98a29e] font-bold uppercase tracking-widest">DOG</span>
-            </button>
-            <button class="dot-btn w-20 h-20 bg-white rounded-2xl border border-[#e6e2d9] shadow-sm flex flex-col items-center justify-center transition-all hover:scale-105 active:scale-95" data-id="cat">
-                <span class="text-3xl mb-1">🐱</span>
-                <span class="text-[10px] text-[#98a29e] font-bold uppercase tracking-widest">CAT</span>
-            </button>
-            <button class="dot-btn w-20 h-20 bg-white rounded-2xl border border-[#e6e2d9] shadow-sm flex flex-col items-center justify-center transition-all hover:scale-105 active:scale-95" data-id="rabbit">
-                <span class="text-3xl mb-1">🐰</span>
-                <span class="text-[10px] text-[#98a29e] font-bold uppercase tracking-widest">BUNNY</span>
-            </button>
-            <button class="dot-btn w-20 h-20 bg-white rounded-2xl border border-[#e6e2d9] shadow-sm flex flex-col items-center justify-center transition-all hover:scale-105 active:scale-95" data-id="fox">
-                <span class="text-3xl mb-1">🦊</span>
-                <span class="text-[10px] text-[#98a29e] font-bold uppercase tracking-widest">FOX</span>
-            </button>
-            <button class="dot-btn w-20 h-20 bg-white rounded-2xl border border-[#e6e2d9] shadow-sm flex flex-col items-center justify-center transition-all hover:scale-105 active:scale-95" data-id="lion">
-                <span class="text-3xl mb-1">🦁</span>
-                <span class="text-[10px] text-[#98a29e] font-bold uppercase tracking-widest">LION</span>
-            </button>
-            <button class="dot-btn w-20 h-20 bg-white rounded-2xl border border-[#e6e2d9] shadow-sm flex flex-col items-center justify-center transition-all hover:scale-105 active:scale-95" data-id="panda">
-                <span class="text-3xl mb-1">🐼</span>
-                <span class="text-[10px] text-[#98a29e] font-bold uppercase tracking-widest">PANDA</span>
-            </button>
-            <button class="dot-btn w-20 h-20 bg-white rounded-2xl border border-[#e6e2d9] shadow-sm flex flex-col items-center justify-center transition-all hover:scale-105 active:scale-95" data-id="koala">
-                <span class="text-3xl mb-1">🐨</span>
-                <span class="text-[10px] text-[#98a29e] font-bold uppercase tracking-widest">KOALA</span>
-            </button>
-            <button class="dot-btn w-20 h-20 bg-white rounded-2xl border border-[#e6e2d9] shadow-sm flex flex-col items-center justify-center transition-all hover:scale-105 active:scale-95" data-id="tiger">
-                <span class="text-3xl mb-1">🐯</span>
-                <span class="text-[10px] text-[#98a29e] font-bold uppercase tracking-widest">TIGER</span>
-            </button>
-            <button class="dot-btn w-20 h-20 bg-white rounded-2xl border border-[#e6e2d9] shadow-sm flex flex-col items-center justify-center transition-all hover:scale-105 active:scale-95" data-id="chicken">
-                <span class="text-3xl mb-1">🐥</span>
-                <span class="text-[10px] text-[#98a29e] font-bold uppercase tracking-widest">CHICK</span>
-            </button>
+
+            <div id="lock-dots-display" class="lock-dots">
+                <div class="lock-dot"></div>
+                <div class="lock-dot"></div>
+            </div>
+
+            <button id="lock-reset-btn" type="button" class="lock-reset">↺ 重新输入</button>
         </div>
 
-        <div class="mt-12 flex space-x-3" id="lock-dots-display">
-            <div class="w-3 h-3 rounded-full border-2 border-[#dcd7cb]"></div>
-            <div class="w-3 h-3 rounded-full border-2 border-[#dcd7cb]"></div>
+        <div class="lock-ground" aria-hidden="true">
+            <span class="px-flower f1"></span><span class="px-flower f2"></span><span class="px-flower f3"></span>
         </div>
-
-        <button id="lock-reset-btn" class="mt-8 text-xs text-[#98a29e] font-medium hover:text-[#2f6f62] transition-colors">重新输入</button>
     </div>
 
-<div class="mobile-container">
-    <!-- 主控台 Home View -->
-    <div id="home" class="view-section">
-        <!-- 顶部个人状态/问候栏 -->
-        <header class="app-header">
-            <div class="flex items-center justify-between mb-6">
-                <div>
-                    <span id="time-greeting" class="text-xs uppercase tracking-wider text-blue-300 font-semibold">早上好</span>
-                    <h1 class="text-2xl font-bold text-white mt-0.5">个人工作台</h1>
-                </div>
-                <div class="w-10 h-10 rounded-full bg-blue-600/40 border border-blue-400/30 flex items-center justify-center text-white font-bold shadow-inner">
-                    工作
-                </div>
-            </div>
+    <div class="mobile-container">
+        <!-- 主页：治愈像素小镇 -->
+        <div id="home" class="view-section home-view">
+            <div class="home-sky">
+                <svg class="home-sun px-float" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                    <g fill="#eda92f">
+                        <rect x="7" y="0" width="2" height="2"/><rect x="7" y="14" width="2" height="2"/>
+                        <rect x="0" y="7" width="2" height="2"/><rect x="14" y="7" width="2" height="2"/>
+                        <rect x="2" y="2" width="2" height="2"/><rect x="12" y="2" width="2" height="2"/>
+                        <rect x="2" y="12" width="2" height="2"/><rect x="12" y="12" width="2" height="2"/>
+                    </g>
+                    <g fill="#f6bf45"><rect x="4" y="3" width="8" height="10"/><rect x="3" y="5" width="10" height="6"/></g>
+                    <g fill="#ffd766"><rect x="4" y="4" width="8" height="8"/><rect x="5" y="3" width="6" height="10"/><rect x="3" y="5" width="10" height="6"/></g>
+                    <g fill="#fff0b3"><rect x="5" y="4" width="2" height="2"/></g>
+                </svg>
+                <svg class="home-cloud hc1 px-drift" viewBox="0 0 24 10" shape-rendering="crispEdges" aria-hidden="true">
+                    <g fill="#ffffff">
+                        <rect x="5" y="1" width="7" height="2"/><rect x="4" y="2" width="12" height="4"/>
+                        <rect x="2" y="4" width="20" height="4"/><rect x="0" y="6" width="24" height="2"/>
+                    </g>
+                    <g fill="#cfe9ef"><rect x="2" y="8" width="20" height="1"/></g>
+                </svg>
+                <svg class="home-cloud hc2 px-drift" viewBox="0 0 24 10" shape-rendering="crispEdges" aria-hidden="true">
+                    <g fill="#ffffff">
+                        <rect x="6" y="2" width="6" height="2"/><rect x="4" y="3" width="12" height="4"/><rect x="2" y="5" width="20" height="3"/>
+                    </g>
+                </svg>
 
-            <!-- 数据概览卡片 -->
-            <div class="overview-card">
-                <div class="flex justify-between items-center">
-                    <div>
-                        <div class="text-xs text-blue-200/80">云端同步状态</div>
-                        <div id="sync-status" class="text-sm font-medium text-emerald-400 flex items-center mt-1">
-                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse mr-1.5"></span> 已连接云端
+                <header class="home-hero">
+                    <div class="hero-row">
+                        <div class="hero-copy">
+                            <span id="time-greeting" class="pixel-chip">早上好</span>
+                            <h1 class="hero-title">个人工作台</h1>
+                            <p class="hero-sub">慢慢来，今天也把小日子过好呀 🌱</p>
+                        </div>
+                        <div class="hero-avatar" aria-hidden="true">🏡</div>
+                    </div>
+
+                    <div class="overview-card">
+                        <div class="overview-block">
+                            <div class="ov-label">☁️ 云端同步</div>
+                            <div id="sync-status" class="ov-value">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse mr-1.5"></span> 已连接云端
+                            </div>
+                        </div>
+                        <div class="ov-divider"></div>
+                        <div class="overview-block overview-right">
+                            <div class="ov-label">📅 今日日期</div>
+                            <div id="current-date" class="ov-value">--</div>
                         </div>
                     </div>
-                    <div class="text-right">
-                        <div class="text-xs text-blue-200/80">今日日期</div>
-                        <div id="current-date" class="text-sm font-semibold text-white mt-1">--</div>
+                </header>
+                <div class="pixel-ground" aria-hidden="true"></div>
+            </div>
+
+            <div class="town-board">
+                <div class="board-head">
+                    <div class="board-title"><span class="board-dot"></span>小镇功能屋</div>
+                    <span class="pixel-en board-en">SLOW DAY</span>
+                </div>
+
+                <div class="modules-list">
+                    <div class="module-card" data-module="todo">
+                        <div class="icon-box"><span>🧺</span></div>
+                        <div class="module-info">
+                            <div class="module-title-row"><h3>代办事项</h3><span class="module-tag">收任务</span></div>
+                            <p>把今天的小事一件件收进篮子</p>
+                        </div>
+                        <div class="module-go">›</div>
+                    </div>
+
+                    <div class="module-card" data-module="note">
+                        <div class="icon-box"><span>📒</span></div>
+                        <div class="module-info">
+                            <div class="module-title-row"><h3>灵感记事</h3><span class="module-tag">记灵感</span></div>
+                            <p>随手记下每一个小灵感</p>
+                        </div>
+                        <div class="module-go">›</div>
+                    </div>
+
+                    <div class="module-card" data-module="expense">
+                        <div class="icon-box"><span>🪙</span></div>
+                        <div class="module-info">
+                            <div class="module-title-row"><h3>随手记账</h3><span class="module-tag">记一笔</span></div>
+                            <p>轻松记好每一笔收支</p>
+                        </div>
+                        <div class="module-go">›</div>
+                    </div>
+
+                    <div class="module-card" data-module="cloud">
+                        <div class="icon-box"><span>☁️</span></div>
+                        <div class="module-info">
+                            <div class="module-title-row"><h3>云端管理</h3><span class="module-tag">云同步</span></div>
+                            <p>云端同步与小镇工具箱</p>
+                        </div>
+                        <div class="module-go">›</div>
+                    </div>
+
+                    <div class="module-card" data-module="contacts">
+                        <div class="icon-box"><span>📇</span></div>
+                        <div class="module-info">
+                            <div class="module-title-row"><h3>客户通讯录</h3><span class="module-tag">常联系</span></div>
+                            <p>常联系的朋友与通话记录</p>
+                        </div>
+                        <div class="module-go">›</div>
                     </div>
                 </div>
-            </div>
-        </header>
 
-        <!-- 功能模块网格 (Neat & Clean App Grid) -->
-        <div class="modules-grid mt-6">
-            <div class="module-card" data-module="todo">
-                <div class="icon-box bg-blue-500/20 text-blue-400">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012-2m-6 9l2 2 4-4"></path></svg>
+                <div class="daily-note">
+                    <div class="daily-note-icon">🌿</div>
+                    <div class="daily-note-copy">
+                        <div class="daily-note-title">今日小纸条</div>
+                        <p>不着急，慢慢来，把今天过成自己喜欢的样子。</p>
+                    </div>
                 </div>
-                <div class="mt-3">
-                    <h3 class="text-base font-semibold text-white">代办事项</h3>
-                    <p class="text-xs text-slate-300 mt-0.5">高效管理今日待办与计划</p>
-                </div>
-                <div class="module-badge">Todo</div>
-            </div>
 
-            <div class="module-card" data-module="note">
-                <div class="icon-box bg-amber-500/20 text-amber-400">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
-                </div>
-                <div class="mt-3">
-                    <h3 class="text-base font-semibold text-white">灵感记事</h3>
-                    <p class="text-xs text-slate-300 mt-0.5">随时记录想法与重要资料</p>
-                </div>
-                <div class="module-badge">Note</div>
+                <div class="home-footer">— 小镇今日也风和日丽 —</div>
             </div>
+        </div>
 
-            <div class="module-card" data-module="expense">
-                <div class="icon-box bg-emerald-500/20 text-emerald-400">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                </div>
-                <div class="mt-3">
-                    <h3 class="text-base font-semibold text-white">随手记账</h3>
-                    <p class="text-xs text-slate-300 mt-0.5">轻松掌控每一笔收支明细</p>
-                </div>
-                <div class="module-badge">Expense</div>
+        <!-- 子模块通用视图 -->
+        <div id="app-view" class="view-section hidden">
+            <div class="module-topbar">
+                <button id="back-home-btn" class="back-btn">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                    返回主页
+                </button>
+                <h2 id="app-title" class="module-heading">模块</h2>
+                <div class="topbar-spacer"></div>
             </div>
-
-            <div class="module-card" data-module="cloud">
-                <div class="icon-box bg-purple-500/20 text-purple-400">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h10a4 4 0 004-4M7 10l5-5 5 5M12 15V3"></path></svg>
-                </div>
-                <div class="mt-3">
-                    <h3 class="text-base font-semibold text-white">云端管理</h3>
-                    <p class="text-xs text-slate-300 mt-0.5">Supabase 数据库状态与备份</p>
-                </div>
-                <div class="module-badge">Cloud</div>
-            </div>
-
-            <div class="module-card" data-module="contacts">
-                <div class="icon-box bg-rose-500/20 text-rose-400">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
-                </div>
-                <div class="mt-3">
-                    <h3 class="text-base font-semibold text-white">客户通讯录</h3>
-                    <p class="text-xs text-slate-300 mt-0.5">客户电话与通话跟进记录</p>
-                </div>
-                <div class="module-badge">Clients</div>
-            </div>
+            <div id="module-content"></div>
         </div>
     </div>
 
-    <!-- 子模块通用视图 (App View Container) -->
-    <div id="app-view" class="view-section hidden">
-        <div class="flex items-center justify-between mb-6">
-            <button id="back-home-btn" class="back-btn flex items-center text-sm text-blue-200 hover:text-white transition-colors cursor-pointer">
-                <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
-                返回主页
-            </button>
-            <h2 id="app-title" class="text-lg font-bold text-white">模块</h2>
-            <div class="w-12"></div><!-- 占位保持居中 -->
-        </div>
-        <div id="module-content"></div>
-    </div>
-</div>
-
-<script src="js/vendor/supabase.min.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
+    <script src="js/vendor/supabase.min.js?v=5"></script>
+    <script src="js/app.js?v=5"></script>
     <script>
         if ('serviceWorker' in navigator && !/WorkspaceApp/.test(navigator.userAgent)) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('sw.js?v=4').catch(() => {});
+                navigator.serviceWorker.register('sw.js?v=5').catch(() => {});
             });
         }
     </script>
