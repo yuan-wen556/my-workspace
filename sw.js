@@ -1,11 +1,13 @@
-// 个人工作台 Service Worker：让桌面 App 可离线打开壳，数据仍走云端
-const CACHE_NAME = 'workspace-shell-v3';
+// 个人工作台 Service Worker：应用外壳缓存优先，启动秒开；数据仍走云端
+const CACHE_NAME = 'workspace-shell-v4';
 const SHELL_FILES = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css',
-  './js/app.js',
+  './css/style.css?v=4',
+  './css/tailwind.css?v=4',
+  './js/app.js?v=4',
+  './js/vendor/supabase.min.js?v=4',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
@@ -13,7 +15,13 @@ const SHELL_FILES = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => Promise.allSettled(SHELL_FILES.map(f => cache.add(f))))
+      .then(cache => Promise.allSettled(SHELL_FILES.map(f => {
+        // cache: 'reload' 绕过浏览器 HTTP 缓存，确保新版本外壳一次到位
+        const req = new Request(new URL(f, self.registration.scope), { cache: 'reload' });
+        return fetch(req).then(res => {
+          if (res && res.ok) return cache.put(f, res);
+        });
+      })))
       .then(() => self.skipWaiting())
   );
 });
@@ -31,31 +39,47 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // 非同源请求（Supabase 接口、CDN）直接走网络，不缓存
+  // 非同源请求（Supabase 接口）直接走网络，不缓存
   if (url.origin !== self.location.origin) return;
 
-  // 页面导航：网络优先，离线回退缓存
+  // 页面导航：缓存优先秒开，后台静默更新缓存，离线也可打开
   if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then(res => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then(c => c.put('./index.html', copy)).catch(() => {});
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
-    );
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = (await cache.match('./')) || (await cache.match('./index.html'));
+      const network = fetch(req).then(res => {
+        if (res && res.ok) {
+          cache.put(req, res.clone()).catch(() => {});
+          cache.put('./index.html', res.clone()).catch(() => {});
+        }
+        return res;
+      });
+      if (cached) {
+        event.waitUntil(network.catch(() => {}));
+        return cached;
+      }
+      try {
+        return await network;
+      } catch (e) {
+        return (await cache.match('./index.html')) || Response.error();
+      }
+    })());
     return;
   }
 
-  // 同源静态资源：网络优先，失败时回退缓存，保证功能更新及时同步
-  event.respondWith(
-    fetch(req).then(res => {
-      if (res && res.status === 200) {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
+  // 同源静态资源：缓存优先；新版本通过 SW 版本号和资源 ?v= 更新
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(req);
+    if (cached) return cached;
+    try {
+      const res = await fetch(req);
+      if (res && res.ok) {
+        cache.put(req, res.clone()).catch(() => {});
       }
       return res;
-    }).catch(() => caches.match(req))
-  );
+    } catch (e) {
+      return cached || Response.error();
+    }
+  })());
 });

@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>个人工作台</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=4">
+    <link rel="stylesheet" href="css/tailwind.css?v=4">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#2f6f62">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,9 +13,6 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="工作台">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-    <!-- Tailwind CSS for utility classes -->
-    <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body>
     <!-- 图形锁屏 (九宫格动物头像版) -->
@@ -180,11 +178,12 @@
     </div>
 </div>
 
-<script src="js/app.js?v=3"></script>
+<script src="js/vendor/supabase.min.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('sw.js?v=3').catch(() => {});
+                navigator.serviceWorker.register('sw.js?v=4').catch(() => {});
             });
         }
     </script>
