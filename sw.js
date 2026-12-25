@@ -1,5 +1,5 @@
 // 个人工作台 Service Worker：让桌面 App 可离线打开壳，数据仍走云端
-const CACHE_NAME = 'workspace-shell-v1';
+const CACHE_NAME = 'workspace-shell-v2';
 const SHELL_FILES = [
   './',
   './index.html',
@@ -48,17 +48,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 同源静态资源：缓存优先，后台更新
+  // 同源静态资源：网络优先，失败时回退缓存，保证功能更新及时同步
   event.respondWith(
-    caches.match(req).then(cached => {
-      const network = fetch(req).then(res => {
-        if (res && res.status === 200) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
-        }
-        return res;
-      }).catch(() => cached);
-      return cached || network;
-    })
+    fetch(req).then(res => {
+      if (res && res.status === 200) {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
+      }
+      return res;
+    }).catch(() => caches.match(req))
   );
 });
